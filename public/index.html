@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Recipe Box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;600;700&family=Source+Sans+3:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #181410;
+    --card: #F6EFE1;
+    --tint: #ECE0C8;
+    --ink: #241F19;
+    --ink-soft: #7A6F5C;
+    --ink-light: #F3ECDD;
+    --ink-light-soft: #B7AC98;
+    --red: #C8442F;
+    --red-dark: #A8371F;
+    --red-bright: #E0553D;
+    --plum: #723C64;
+    --plum-dark: #542B49;
+    --plum-soft: #F6EEF4;
+    --rule: #E3D9C2;
+    --rule-dark: rgba(243,236,221,0.14);
+    --tab-breakfast: #D8841D;
+    --tab-lunch: #C8442F;
+    --tab-snack: #7A2318;
+    --gold: #D8841D;
+    --brown: #6B4423;
+    --brown-dark: #4A2E17;
+  }
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.035) 1px, transparent 0),
+      radial-gradient(ellipse 900px 600px at 8% -5%, rgba(216,132,29,0.16), transparent 60%),
+      radial-gradient(ellipse 900px 650px at 96% 8%, rgba(200,68,47,0.14), transparent 60%),
+      radial-gradient(ellipse 800px 600px at 50% 115%, rgba(114,60,100,0.14), transparent 60%);
+    background-size: 22px 22px, auto, auto, auto;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    background-attachment: fixed, scroll, scroll, scroll;
+    color: var(--ink-light);
+    font-family: 'Source Sans 3', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  a{ color: inherit; }
+  .wrap{ max-width: 920px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  header{ text-align: center; margin-bottom: 34px; }
+  .eyebrow{
+    font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--brown); margin-bottom: 10px;
+  }
+  h1{
+    font-family: 'Zilla Slab', serif; font-weight: 700; font-size: clamp(38px, 6vw, 58px);
+    margin: 0 0 4px; letter-spacing: -0.01em; position: relative; display: inline-block;
+    color: var(--ink-light);
+  }
+  h1 svg.swipe{
+    display:block; width: 100%; height: 14px; margin-top: -6px;
+  }
+  header p{ color: var(--ink-light-soft); font-size: 17px; max-width: 500px; margin: 14px auto 0; }
+
+  /* ---------- Search + suggestions ---------- */
+  .search-wrap{ position: relative; max-width: 560px; margin: 34px auto 0; }
+  .search-box{
+    display:flex; align-items:center; gap: 4px;
+    background: var(--card); border: 1.5px solid var(--rule); border-radius: 999px;
+    padding: 6px 6px 6px 22px; color: var(--ink);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.35);
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  .search-box:focus-within{
+    border-color: var(--red-bright);
+    box-shadow: 0 0 0 4px rgba(200,68,47,0.18), 0 14px 30px rgba(0,0,0,0.4);
+  }
+  #searchInput{
+    flex:1; border:none; outline:none; font-size: 16px; font-family: 'Source Sans 3', sans-serif;
+    background: transparent; color: var(--ink); padding: 10px 0;
+  }
+  #searchInput::placeholder{ color: var(--ink-soft); opacity: .7; }
+  .search-btn{
+    flex: none; width: 42px; height: 42px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--red); color: #fff; display:flex; align-items:center; justify-content:center;
+    transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+  }
+  .search-btn svg{ pointer-events:none; }
+  .search-btn:hover{ background: var(--red-dark); transform: scale(1.06); box-shadow: 0 4px 14px rgba(200,68,47,0.45); }
+  .search-btn:active{ transform: scale(.96); }
+  .search-hint{
+    text-align:center; font-size: 12.5px; color: var(--ink-light-soft); margin-top: 10px;
+    font-family: 'Space Mono', monospace;
+  }
+  .suggestions{
+    position:absolute; top: calc(100% + 8px); left:0; right:0;
+    background: var(--card); border: 1px solid var(--rule); border-radius: 14px;
+    box-shadow: 0 20px 42px rgba(0,0,0,0.45); color: var(--ink);
+    overflow: hidden; z-index: 40; display:none;
+  }
+  .suggestions.open{ display:block; }
+  .sugg-item{
+    display:flex; align-items:center; justify-content: space-between; gap: 10px;
+    padding: 13px 18px; cursor:pointer; border-bottom: 1px solid var(--rule);
+    font-size: 14.5px; transition: background .12s ease;
+  }
+  .sugg-item:last-child{ border-bottom:none; }
+  .sugg-item:hover{ background: var(--tint); }
+  .sugg-item .cat-dot{
+    width: 8px; height: 8px; border-radius: 50%; flex: none;
+  }
+  .sugg-item.ai-item{
+    background: var(--plum-soft); color: var(--plum-dark); font-weight: 600;
+  }
+  .sugg-item.ai-item:hover{ background: #EFE0EA; }
+  .sugg-left{ display:flex; align-items:center; gap: 10px; overflow:hidden; }
+  .sugg-name{ white-space: nowrap; overflow:hidden; text-overflow: ellipsis; }
+  .sugg-tag{
+    font-family: 'Space Mono', monospace; font-size: 10px; text-transform: uppercase;
+    color: var(--ink-soft); flex:none;
+  }
+  .sugg-item.ai-item .sugg-tag{ color: var(--plum); }
+
+  /* ---------- Category tabs ---------- */
+  .tabs{ display:flex; justify-content:center; gap: 10px; margin: 34px 0 30px; flex-wrap: wrap; }
+  .tab-btn{
+    font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 10px 20px; border-radius: 6px 6px 2px 2px;
+    cursor: pointer; background: var(--card); color: var(--ink-soft);
+    border: 1px solid var(--rule); border-bottom: 4px solid var(--rule);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+    transition: transform .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .tab-btn:hover{ transform: translateY(-2px); color: var(--ink); }
+  .tab-btn[data-cat="breakfast"]:hover{ border-bottom-color: color-mix(in srgb, var(--tab-breakfast) 50%, var(--rule)); }
+  .tab-btn[data-cat="lunch"]:hover{ border-bottom-color: color-mix(in srgb, var(--tab-lunch) 50%, var(--rule)); }
+  .tab-btn[data-cat="snacks"]:hover{ border-bottom-color: color-mix(in srgb, var(--tab-snack) 50%, var(--rule)); }
+  .tab-btn.active[data-cat="breakfast"]{ border-bottom-color: var(--tab-breakfast); color: var(--ink); }
+  .tab-btn.active[data-cat="lunch"]{ border-bottom-color: var(--tab-lunch); color: var(--ink); }
+  .tab-btn.active[data-cat="snacks"]{ border-bottom-color: var(--tab-snack); color: var(--ink); }
+  .tab-btn.active{ background: var(--card); font-weight: 700; }
+
+  /* ---------- Recipe cards ---------- */
+  .grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; min-height: 80px; }
+  .empty-msg{
+    grid-column: 1 / -1; text-align:center; color: var(--ink-light-soft);
+    font-family: 'Space Mono', monospace; font-size: 13px; padding: 30px 0;
+  }
+  .recipe-card{
+    background: var(--card); border: 1px solid var(--rule); border-radius: 4px;
+    padding: 20px 18px 18px; cursor: pointer; position: relative; color: var(--ink);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.3);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .recipe-card::before{
+    content:""; position:absolute; top:0; left:16px; width: 34px; height: 8px;
+    border-radius: 0 0 4px 4px; background: var(--tag-color, var(--red)); opacity: .9;
+  }
+  .recipe-card[data-cat="breakfast"]{ --tag-color: var(--tab-breakfast); }
+  .recipe-card[data-cat="lunch"]{ --tag-color: var(--tab-lunch); }
+  .recipe-card[data-cat="snacks"]{ --tag-color: var(--tab-snack); }
+  .recipe-card:hover{
+    transform: translateY(-4px) rotate(-0.3deg);
+    box-shadow: 0 18px 30px -6px color-mix(in srgb, var(--tag-color, var(--red)) 40%, transparent), 0 6px 14px rgba(0,0,0,0.35);
+    border-color: color-mix(in srgb, var(--tag-color, var(--red)) 35%, var(--rule));
+  }
+  .recipe-card h3{ font-family: 'Zilla Slab', serif; font-size: 22px; margin: 10px 0 6px; }
+  .recipe-card .meta{
+    font-family: 'Space Mono', monospace; font-size: 12px; color: var(--brown);
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+  .recipe-card p.desc{ color: var(--ink-soft); font-size: 14.5px; margin: 10px 0 0; line-height: 1.45; }
+  .ai-tag{
+    display:inline-block; font-family: 'Space Mono', monospace; font-size: 10px;
+    letter-spacing: .06em; text-transform: uppercase; background: var(--plum); color: #fff;
+    padding: 2px 7px; border-radius: 3px; margin-left: 8px; vertical-align: middle;
+  }
+  .delete-x{
+    position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%;
+    border: 1px solid var(--rule); background: var(--tint); color: var(--ink-soft); font-size: 13px;
+    line-height: 1; display:flex; align-items:center; justify-content:center; cursor: pointer;
+  }
+  .delete-x:hover{ background: var(--tab-snack); color:#fff; border-color: var(--tab-snack); }
+
+  /* ---------- Detail overlay ---------- */
+  .overlay{
+    position: fixed; inset: 0; background: rgba(8,6,4,0.7); display: none;
+    align-items: flex-start; justify-content: center; padding: 40px 18px; overflow-y: auto; z-index: 50;
+  }
+  .overlay.open{ display: flex; }
+  .detail-card{
+    background: var(--card); max-width: 620px; width: 100%; border-radius: 6px;
+    padding: 36px 34px 34px; position: relative; border: 1px solid var(--rule); color: var(--ink);
+    box-shadow: 0 30px 70px rgba(0,0,0,0.55); animation: cardIn .22s ease;
+  }
+  @keyframes cardIn{ from{ opacity:0; transform: translateY(14px) scale(.98); } to{ opacity:1; transform: translateY(0) scale(1); } }
+  .detail-card .stripe{
+    position:absolute; top:0; left:28px; width: 48px; height: 10px; border-radius: 0 0 5px 5px;
+    background: var(--tag-color, var(--red));
+  }
+  .close-btn{
+    position: absolute; top: 18px; right: 18px; width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--rule); background: var(--tint); font-size: 18px; line-height: 1;
+    cursor: pointer; color: var(--ink-soft); display: flex; align-items:center; justify-content:center;
+    transition: background .15s ease, color .15s ease, transform .15s ease;
+  }
+  .close-btn:hover{ background: var(--plum-dark); color: #fff; border-color: var(--plum-dark); transform: rotate(90deg); }
+  .detail-card .meta{
+    font-family: 'Space Mono', monospace; font-size: 12px; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--brown); margin-top: 12px;
+  }
+  .ai-banner{
+    display:inline-block; font-family: 'Space Mono', monospace; font-size: 11px; text-transform: uppercase;
+    letter-spacing: .06em; background: var(--plum-soft); color: var(--plum-dark); border: 1px solid #E5CEDD;
+    padding: 4px 10px; border-radius: 4px; margin-top: 12px;
+  }
+  .detail-card h2{ font-family: 'Zilla Slab', serif; font-size: 32px; margin: 6px 0 4px; }
+  .detail-card .desc{ color: var(--ink-soft); font-size: 15px; margin-bottom: 22px; line-height: 1.5; }
+  .section-label{
+    font-family: 'Space Mono', monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--brown); border-bottom: 1px solid var(--rule); padding-bottom: 6px; margin: 26px 0 12px;
+  }
+  ul.ingredients{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
+  ul.ingredients li{ font-size: 14.5px; padding-left: 20px; position: relative; }
+  ul.ingredients li::before{
+    content:""; position: absolute; left: 0; top: 6px; width: 9px; height: 9px;
+    border: 1.5px solid var(--brown); border-radius: 2px;
+  }
+  ul.ingredients li .qty{ font-family: 'Space Mono', monospace; color: var(--brown-dark); font-weight: 700; margin-right: 4px; }
+  ol.steps{ list-style: none; counter-reset: step; margin: 0; padding: 0; }
+  ol.steps li{ counter-increment: step; position: relative; padding: 0 0 18px 40px; font-size: 15px; line-height: 1.55; }
+  ol.steps li::before{
+    content: counter(step); position: absolute; left: 0; top: -1px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--tint); border: 1.5px solid var(--brown); color: var(--brown-dark);
+    font-family: 'Space Mono', monospace; font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  ol.steps li::after{ content:""; position: absolute; left: 13px; top: 26px; bottom: 0; width: 1px; background: var(--rule); }
+  ol.steps li:last-child::after{ display:none; }
+
+  .decision-row{ display:flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
+  .btn{
+    font-family: 'Source Sans 3', sans-serif; font-size: 14.5px; font-weight: 600; padding: 11px 22px;
+    border-radius: 999px; border: none; cursor: pointer; transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .btn-save{ background: var(--red); color: #fff; }
+  .btn-save:hover{ background: var(--red-dark); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(200,68,47,0.4); }
+  .btn-discard{ background: var(--tint); color: var(--ink-soft); border: 1px solid var(--rule); }
+  .btn-discard:hover{ border-color: var(--tab-snack); color: var(--tab-snack); }
+  .save-status{ margin-top: 12px; font-family: 'Space Mono', monospace; font-size: 12.5px; color: var(--red-dark); }
+
+  .loading-msg{
+    text-align:center; color: var(--ink-soft); font-family: 'Space Mono', monospace; font-size: 13px; padding: 20px 0;
+  }
+
+  footer{ text-align:center; margin-top: 60px; color: var(--ink-light-soft); font-size: 13px; font-family: 'Space Mono', monospace; }
+
+  @media (max-width: 480px){
+    ul.ingredients{ grid-template-columns: 1fr; }
+    .detail-card{ padding: 30px 20px 26px; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">A digital cookbook</div>
+    <h1>The Recipe Box
+      <svg class="swipe" viewBox="0 0 300 14" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="2" y1="7" x2="298" y2="7" stroke="var(--tab-breakfast)" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </h1>
+    <p>Search for a recipe, or type a dish that isn't here yet — the AI Chef will write it up, and you decide whether to save it.</p>
+  </header>
+
+  <div class="search-wrap">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search recipes, or ask for one that isn't here…" autocomplete="off">
+      <button type="button" class="search-btn" id="searchBtn" aria-label="Search or ask the AI Chef">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+    </div>
+    <div class="suggestions" id="suggestions"></div>
+    <div class="search-hint">Try "poha" to find a recipe, or "chicken biryani" to ask the AI Chef</div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-cat="breakfast">Breakfast</button>
+    <button class="tab-btn" data-cat="lunch">Lunch</button>
+    <button class="tab-btn" data-cat="snacks">Snacks</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>"Life is cooked, but we keep cooking"</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="detail-card" id="detailCard">
+    <div class="stripe" id="stripe"></div>
+    <button class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
+    <div id="aiBannerWrap"></div>
+    <div class="meta" id="detailMeta"></div>
+    <h2 id="detailName"></h2>
+    <p class="desc" id="detailDesc"></p>
+
+    <div class="section-label">Ingredients</div>
+    <ul class="ingredients" id="detailIngredients"></ul>
+
+    <div class="section-label">Steps</div>
+    <ol class="steps" id="detailSteps"></ol>
+
+    <div id="decisionRow"></div>
+  </div>
+</div>
+
+<script>
+const grid = document.getElementById('grid');
+const tabs = document.getElementById('tabs');
+const overlay = document.getElementById('overlay');
+const closeBtn = document.getElementById('closeBtn');
+const searchInput = document.getElementById('searchInput');
+const suggestionsEl = document.getElementById('suggestions');
+
+let recipesStore = { breakfast: [], lunch: [], snacks: [] };
+let currentCat = 'breakfast';
+const catColorVar = { breakfast: 'var(--tab-breakfast)', lunch: 'var(--tab-lunch)', snacks: 'var(--tab-snack)' };
+
+/* ============ Load recipes from the backend ============ */
+async function loadRecipes(){
+  const res = await fetch('/api/recipes');
+  recipesStore = await res.json();
+  renderGrid(currentCat);
+}
+
+function findRecipeById(id){
+  for (const cat of Object.keys(recipesStore)){
+    const found = recipesStore[cat].find(r => r.id === id);
+    if (found) return { recipe: found, category: cat };
+  }
+  return null;
+}
+
+/* ============ Grid rendering ============ */
+function renderGrid(category){
+  currentCat = category;
+  grid.innerHTML = '';
+  const list = recipesStore[category] || [];
+  if (list.length === 0){
+    grid.innerHTML = '<div class="empty-msg">No recipes here yet — search above to ask the AI Chef for one.</div>';
+    return;
+  }
+  list.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+    card.dataset.cat = category;
+    card.innerHTML = `
+      ${r.isCustom ? `<button class="delete-x" title="Remove this saved recipe">&times;</button>` : ''}
+      <div class="meta">${r.time || ''}</div>
+      <h3>${r.name}${r.isCustom ? '<span class="ai-tag">AI</span>' : ''}</h3>
+      <p class="desc">${r.desc || ''}</p>
+    `;
+    card.addEventListener('click', (e) => {
+      if (e.target.classList.contains('delete-x')) return;
+      openSavedDetail(r, category);
+    });
+    const delBtn = card.querySelector('.delete-x');
+    if (delBtn){
+      delBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await fetch('/api/recipes/' + r.id, { method: 'DELETE' });
+        await loadRecipes();
+      });
+    }
+    grid.appendChild(card);
+  });
+}
+
+tabs.addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid(btn.dataset.cat);
+});
+
+/* ============ Detail overlay ============ */
+function fillDetailBase(name, meta, desc, category, ingredients, steps){
+  document.getElementById('stripe').style.setProperty('--tag-color', catColorVar[category] || 'var(--red)');
+  document.getElementById('detailMeta').textContent = meta || '';
+  document.getElementById('detailName').textContent = name;
+  document.getElementById('detailDesc').textContent = desc || '';
+
+  const ingList = document.getElementById('detailIngredients');
+  ingList.innerHTML = '';
+  ingredients.forEach(([qty, ing]) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="qty">${qty}</span>${ing}`;
+    ingList.appendChild(li);
+  });
+
+  const stepsList = document.getElementById('detailSteps');
+  stepsList.innerHTML = '';
+  steps.forEach(step => {
+    const li = document.createElement('li');
+    li.textContent = step;
+    stepsList.appendChild(li);
+  });
+}
+
+function openSavedDetail(r, category){
+  document.getElementById('aiBannerWrap').innerHTML = '';
+  document.getElementById('decisionRow').innerHTML = '';
+  fillDetailBase(r.name, r.time, r.desc, category, r.ingredients, r.steps);
+  showOverlay();
+}
+
+function openAiPreview(recipe){
+  document.getElementById('aiBannerWrap').innerHTML =
+    '<div class="ai-banner">AI-generated — not saved yet</div>';
+  fillDetailBase(recipe.name, recipe.time, recipe.desc, recipe.category, recipe.ingredients, recipe.steps);
+
+  const decisionRow = document.getElementById('decisionRow');
+  decisionRow.innerHTML = `
+    <div class="decision-row">
+      <button class="btn btn-save" id="saveBtn">Save to my recipes</button>
+      <button class="btn btn-discard" id="discardBtn">Discard</button>
+    </div>
+    <div class="save-status" id="saveStatus"></div>
+  `;
+  document.getElementById('discardBtn').addEventListener('click', closeDetail);
+  document.getElementById('saveBtn').addEventListener('click', async () => {
+    const saveBtn = document.getElementById('saveBtn');
+    const status = document.getElementById('saveStatus');
+    saveBtn.disabled = true;
+    status.textContent = 'Saving…';
+    try{
+      const res = await fetch('/api/recipes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipe })
+      });
+      if (!res.ok) throw new Error('Save failed');
+      await loadRecipes();
+      status.textContent = 'Saved! Switching to ' + recipe.category + '…';
+      tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === recipe.category));
+      renderGrid(recipe.category);
+      setTimeout(closeDetail, 500);
+    }catch(err){
+      status.textContent = 'Could not save: ' + err.message;
+      saveBtn.disabled = false;
+    }
+  });
+  showOverlay();
+}
+
+function showOverlay(){
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDetail(){
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+}
+closeBtn.addEventListener('click', closeDetail);
+overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDetail(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDetail(); });
+
+/* ============ Search + suggestions (the "asking agent" entry point) ============ */
+let debounceTimer = null;
+
+searchInput.addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  const q = searchInput.value.trim();
+  if (!q){
+    suggestionsEl.classList.remove('open');
+    return;
+  }
+  debounceTimer = setTimeout(() => runSuggest(q), 250);
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.search-wrap')) suggestionsEl.classList.remove('open');
+});
+
+async function runSuggest(q){
+  let matches = [];
+  try{
+    const res = await fetch('/api/suggest?q=' + encodeURIComponent(q));
+    matches = await res.json();
+  }catch(e){ matches = []; }
+
+  suggestionsEl.innerHTML = '';
+  matches.forEach(m => {
+    const item = document.createElement('div');
+    item.className = 'sugg-item';
+    item.innerHTML = `
+      <div class="sugg-left">
+        <span class="cat-dot" style="background:${catColorVar[m.category] || 'var(--red)'}"></span>
+        <span class="sugg-name">${m.name}</span>
+      </div>
+      <span class="sugg-tag">${m.category}</span>
+    `;
+    item.addEventListener('click', () => {
+      const found = findRecipeById(m.id);
+      if (found){
+        tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === found.category));
+        renderGrid(found.category);
+        openSavedDetail(found.recipe, found.category);
+      }
+      suggestionsEl.classList.remove('open');
+      searchInput.value = '';
+    });
+    suggestionsEl.appendChild(item);
+  });
+
+  const askItem = document.createElement('div');
+  askItem.className = 'sugg-item ai-item';
+  askItem.innerHTML = `
+    <div class="sugg-left">
+      <span class="sugg-name">Ask the AI Chef for "${q}"</span>
+    </div>
+    <span class="sugg-tag">AI</span>
+  `;
+  askItem.addEventListener('click', () => askAiChef(q));
+  suggestionsEl.appendChild(askItem);
+
+  suggestionsEl.classList.add('open');
+}
+
+async function askAiChef(query){
+  suggestionsEl.classList.remove('open');
+  searchInput.value = '';
+
+  document.getElementById('aiBannerWrap').innerHTML = '';
+  document.getElementById('decisionRow').innerHTML = '';
+  document.getElementById('detailMeta').textContent = '';
+  document.getElementById('detailName').textContent = 'Asking the AI Chef…';
+  document.getElementById('detailDesc').textContent = '';
+  document.getElementById('detailIngredients').innerHTML = '';
+  document.getElementById('detailSteps').innerHTML = '<div class="loading-msg">Writing up "' + query + '"…</div>';
+  showOverlay();
+
+  try{
+    const res = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    openAiPreview(data.recipe);
+  }catch(err){
+    document.getElementById('detailName').textContent = 'Something went wrong';
+    document.getElementById('detailSteps').innerHTML = '';
+    document.getElementById('detailDesc').textContent = err.message;
+  }
+}
+
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter'){
+    e.preventDefault();
+    const q = searchInput.value.trim();
+    if (q) askAiChef(q);
+  }
+});
+
+document.getElementById('searchBtn').addEventListener('click', () => {
+  const q = searchInput.value.trim();
+  if (q) askAiChef(q); else searchInput.focus();
+});
+
+loadRecipes();
+</script>
+</body>
+</html>
